@@ -1,9 +1,9 @@
 # AtliQ Hardware: Consumer Goods Ad-Hoc Insights (SQL)
 
 10 business requests from AtliQ Hardware's management, answered with MySQL and presented to stakeholders.
-Built for the [Codebasics Resume Project Challenge](https://codebasics.io/event/codebasics-resume-project-challenge).
+Built for the [Codebasics Resume Project Challenge](https://codebasics.io/challenges/codebasics-resume-project-challenge/7).
 
-**Links:** [Presentation (PDF)](presentation/Atliq_Hardware_Executive_Review.pdf) · Video: _add link_
+**Links:** [Presentation (PDF)](presentation.pdf) · Video: _add link_
 
 ## Key findings
 - Unique products sold grew 36.33% (245 in FY20 to 334 in FY21)
@@ -30,4 +30,4 @@ Built for the [Codebasics Resume Project Challenge](https://codebasics.io/event/
 Database `gdb023` (dimension tables for customers and products; fact tables for sales, price, cost and discounts), provided by Codebasics. AtliQ's fiscal year starts in September.
 
 ## Tools
-MySQL, PowerPoint
+MySQL, MS Excel, PowerPoint
