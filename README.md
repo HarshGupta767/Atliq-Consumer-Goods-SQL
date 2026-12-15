@@ -37,12 +37,11 @@ Click a number to jump to that request's query and result.
 
 **SQL used:** DISTINCT, WHERE · [Query file](sql/01_apac_markets.sql)
 ```sql
-SELECT
-    DISTINCT market
+SELECT DISTINCT
+    market
 FROM gdb023.dim_customer
-WHERE
-    customer = 'Atliq Exclusive' AND
-    region = 'APAC';
+WHERE customer = 'Atliq Exclusive'
+  AND region = 'APAC';
 ```
 **Result:**
 
@@ -66,18 +65,23 @@ WHERE
 
 **SQL used:** CTE, COUNT(DISTINCT CASE) · [Query file](sql/02_unique_product_growth.sql)
 ```sql
-WITH cte as
-(
+-- Step 1: count unique products sold in each fiscal year
+WITH yearly_products AS (
     SELECT
         COUNT(DISTINCT CASE WHEN fiscal_year = 2020 THEN product_code END) AS unique_products_2020,
         COUNT(DISTINCT CASE WHEN fiscal_year = 2021 THEN product_code END) AS unique_products_2021
     FROM gdb023.fact_sales_monthly
 )
 
+-- Step 2: calculate the percentage change
 SELECT
-    *,
-    ROUND((unique_products_2021 - unique_products_2020) * 100 / unique_products_2020, 2) AS percentage_chg
-FROM cte;
+    unique_products_2020,
+    unique_products_2021,
+    ROUND(
+        (unique_products_2021 - unique_products_2020) * 100 / unique_products_2020,
+        2
+    ) AS percentage_chg
+FROM yearly_products;
 ```
 **Result:**
 
@@ -121,19 +125,26 @@ ORDER BY product_count DESC;
 
 **SQL used:** CTE, JOIN, conditional aggregation · [Query file](sql/04_segment_growth.sql)
 ```sql
-WITH cte AS (
+-- Step 1: count unique products sold per segment in each fiscal year
+WITH segment_products AS (
     SELECT
         p.segment,
         COUNT(DISTINCT CASE WHEN s.fiscal_year = 2020 THEN s.product_code END) AS product_count_2020,
         COUNT(DISTINCT CASE WHEN s.fiscal_year = 2021 THEN s.product_code END) AS product_count_2021
-    FROM gdb023.fact_sales_monthly s
-    JOIN gdb023.dim_product p USING (product_code)
+    FROM gdb023.fact_sales_monthly AS s
+    JOIN gdb023.dim_product AS p
+        USING (product_code)
     WHERE s.fiscal_year IN (2020, 2021)
     GROUP BY p.segment
 )
-SELECT *,
-       product_count_2021 - product_count_2020 AS difference
-FROM cte
+
+-- Step 2: find the increase and sort by it
+SELECT
+    segment,
+    product_count_2020,
+    product_count_2021,
+    product_count_2021 - product_count_2020 AS difference
+FROM segment_products
 ORDER BY difference DESC;
 ```
 **Result:**
@@ -157,14 +168,16 @@ ORDER BY difference DESC;
 **SQL used:** JOIN, subqueries · [Query file](sql/05_manufacturing_cost_extremes.sql)
 ```sql
 SELECT
-    p.product_code, p.product, m.manufacturing_cost
-FROM gdb023.fact_manufacturing_cost m
-JOIN gdb023.dim_product p USING (product_code)
-WHERE m.manufacturing_cost IN
-    (
-        (SELECT MAX(manufacturing_cost) FROM gdb023.fact_manufacturing_cost),
-        (SELECT MIN(manufacturing_cost) FROM gdb023.fact_manufacturing_cost)
-    );
+    p.product_code,
+    p.product,
+    m.manufacturing_cost
+FROM gdb023.fact_manufacturing_cost AS m
+JOIN gdb023.dim_product AS p
+    USING (product_code)
+WHERE m.manufacturing_cost IN (
+    (SELECT MAX(manufacturing_cost) FROM gdb023.fact_manufacturing_cost),
+    (SELECT MIN(manufacturing_cost) FROM gdb023.fact_manufacturing_cost)
+);
 ```
 **Result:**
 
@@ -183,14 +196,15 @@ WHERE m.manufacturing_cost IN
 **SQL used:** JOIN, AVG, LIMIT · [Query file](sql/06_top5_india_discounts.sql)
 ```sql
 SELECT
-    customer_code,
-    customer,
-    ROUND(AVG(pre_invoice_discount_pct) * 100, 2) AS average_discount_percentage
-FROM gdb023.fact_pre_invoice_deductions
-JOIN gdb023.dim_customer USING (customer_code)
-WHERE fiscal_year = 2021
-  AND market = 'India'
-GROUP BY customer_code, customer
+    d.customer_code,
+    c.customer,
+    ROUND(AVG(d.pre_invoice_discount_pct) * 100, 2) AS average_discount_percentage
+FROM gdb023.fact_pre_invoice_deductions AS d
+JOIN gdb023.dim_customer AS c
+    USING (customer_code)
+WHERE d.fiscal_year = 2021
+  AND c.market = 'India'
+GROUP BY d.customer_code, c.customer
 ORDER BY average_discount_percentage DESC
 LIMIT 5;
 ```
@@ -214,15 +228,17 @@ LIMIT 5;
 **SQL used:** Multiple JOINs, date functions · [Query file](sql/07_monthly_gross_sales.sql)
 ```sql
 SELECT
-    MONTHNAME(date) AS Month,
-    YEAR(date) AS Year,
-    ROUND(SUM(gross_price * sold_quantity) / 1000000, 2) AS `Gross Sales Amount (Millions)`
-FROM gdb023.fact_sales_monthly
-JOIN gdb023.dim_customer USING (customer_code)
-JOIN gdb023.fact_gross_price USING (product_code, fiscal_year)
-WHERE customer = 'Atliq Exclusive'
-GROUP BY YEAR(date), MONTH(date), MONTHNAME(date)
-ORDER BY YEAR(date), MONTH(date);
+    MONTHNAME(s.date) AS Month,
+    YEAR(s.date) AS Year,
+    ROUND(SUM(g.gross_price * s.sold_quantity) / 1000000, 2) AS `Gross Sales Amount (Millions)`
+FROM gdb023.fact_sales_monthly AS s
+JOIN gdb023.dim_customer AS c
+    USING (customer_code)
+JOIN gdb023.fact_gross_price AS g
+    USING (product_code, fiscal_year)
+WHERE c.customer = 'Atliq Exclusive'
+GROUP BY YEAR(s.date), MONTH(s.date), MONTHNAME(s.date)
+ORDER BY YEAR(s.date), MONTH(s.date);
 ```
 **Result:**
 
@@ -262,22 +278,25 @@ ORDER BY YEAR(date), MONTH(date);
 
 **SQL used:** CTE, CASE · [Query file](sql/08_quarterly_sold_quantity.sql)
 ```sql
-WITH cte AS
-(
-    SELECT *,
+-- Step 1: label each sale with its fiscal quarter
+WITH sales_by_quarter AS (
+    SELECT
+        fiscal_year,
+        sold_quantity,
         CASE
-            WHEN MONTH(date) IN (9,10,11) THEN 'Q1'
-            WHEN MONTH(date) IN (12,1,2) THEN 'Q2'
-            WHEN MONTH(date) IN (3,4,5) THEN 'Q3'
-            WHEN MONTH(date) IN (6,7,8) THEN 'Q4'
+            WHEN MONTH(date) IN (9, 10, 11) THEN 'Q1'
+            WHEN MONTH(date) IN (12, 1, 2)  THEN 'Q2'
+            WHEN MONTH(date) IN (3, 4, 5)   THEN 'Q3'
+            WHEN MONTH(date) IN (6, 7, 8)   THEN 'Q4'
         END AS Quarter
     FROM gdb023.fact_sales_monthly
 )
 
+-- Step 2: total quantity per quarter for FY2020
 SELECT
     Quarter,
     ROUND(SUM(sold_quantity) / 1000000, 2) AS `total_sold_quantity (Millions)`
-FROM cte
+FROM sales_by_quarter
 WHERE fiscal_year = 2020
 GROUP BY Quarter
 ORDER BY `total_sold_quantity (Millions)` DESC;
@@ -300,20 +319,25 @@ ORDER BY `total_sold_quantity (Millions)` DESC;
 
 **SQL used:** CTE, SUM() OVER () · [Query file](sql/09_channel_contribution.sql)
 ```sql
-WITH cte AS (
+-- Step 1: gross sales of every FY2021 sale, with its channel
+WITH channel_sales AS (
     SELECT
-        *,
-        sold_quantity * gross_price AS gross_sales
-    FROM gdb023.fact_sales_monthly
-    JOIN gdb023.dim_customer USING (customer_code)
-    JOIN gdb023.fact_gross_price USING (fiscal_year, product_code)
-    WHERE fiscal_year = 2021
+        c.channel,
+        s.sold_quantity * g.gross_price AS gross_sales
+    FROM gdb023.fact_sales_monthly AS s
+    JOIN gdb023.dim_customer AS c
+        USING (customer_code)
+    JOIN gdb023.fact_gross_price AS g
+        USING (product_code, fiscal_year)
+    WHERE s.fiscal_year = 2021
 )
+
+-- Step 2: total per channel and its share of all channels
 SELECT
     channel,
     ROUND(SUM(gross_sales) / 1000000, 2) AS gross_sales_mln,
-    ROUND(SUM(gross_sales) * 100.0 / SUM(SUM(gross_sales)) OVER (),2) AS percentage
-FROM cte
+    ROUND(SUM(gross_sales) * 100.0 / SUM(SUM(gross_sales)) OVER (), 2) AS percentage
+FROM channel_sales
 GROUP BY channel
 ORDER BY gross_sales_mln DESC;
 ```
@@ -334,28 +358,42 @@ ORDER BY gross_sales_mln DESC;
 
 **SQL used:** CTEs, DENSE_RANK, PARTITION BY · [Query file](sql/10_top3_products_per_division.sql)
 ```sql
-WITH cte AS (
+-- Step 1: total FY2021 quantity sold for each product
+WITH product_sales AS (
+    SELECT
+        p.division,
+        p.product_code,
+        p.product,
+        SUM(s.sold_quantity) AS total_sold_quantity
+    FROM gdb023.fact_sales_monthly AS s
+    JOIN gdb023.dim_product AS p
+        USING (product_code)
+    WHERE s.fiscal_year = 2021
+    GROUP BY p.division, p.product_code, p.product
+),
+
+-- Step 2: rank products within each division
+ranked_products AS (
     SELECT
         division,
         product_code,
         product,
-        SUM(sold_quantity) AS total_sold_quantity
-    FROM gdb023.fact_sales_monthly
-    JOIN gdb023.dim_product USING (product_code)
-    WHERE fiscal_year = 2021
-    GROUP BY division, product_code, product
-),
-cte2 AS (
-    SELECT
-        *,
+        total_sold_quantity,
         DENSE_RANK() OVER (
             PARTITION BY division
             ORDER BY total_sold_quantity DESC
         ) AS rank_order
-    FROM cte
+    FROM product_sales
 )
-SELECT *
-FROM cte2
+
+-- Step 3: keep the top 3 in each division
+SELECT
+    division,
+    product_code,
+    product,
+    total_sold_quantity,
+    rank_order
+FROM ranked_products
 WHERE rank_order <= 3
 ORDER BY division, rank_order;
 ```
