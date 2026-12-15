@@ -35,7 +35,7 @@ Click a number to jump to that request's query and result.
 
 > Provide the list of markets in which customer "Atliq Exclusive" operates its business in the APAC region.
 
-**SQL used:** DISTINCT, WHERE · [Query file](sql/01_apac_markets.sql)
+**SQL used:** DISTINCT, WHERE · [Query file](sql/01_atliq_exclusive_apac_markets.sql)
 ```sql
 SELECT DISTINCT
     market
@@ -63,7 +63,7 @@ WHERE customer = 'Atliq Exclusive'
 
 > What is the percentage of unique product increase in 2021 vs. 2020?
 
-**SQL used:** CTE, COUNT(DISTINCT CASE) · [Query file](sql/02_unique_product_growth.sql)
+**SQL used:** CTE, COUNT(DISTINCT CASE) · [Query file](sql/02_unique_product_growth_fy21_vs_fy20.sql)
 ```sql
 -- Step 1: count unique products sold in each fiscal year
 WITH yearly_products AS (
@@ -96,7 +96,7 @@ FROM yearly_products;
 
 > Provide a report with all the unique product counts for each segment and sort them in descending order of product counts.
 
-**SQL used:** GROUP BY, ORDER BY · [Query file](sql/03_products_per_segment.sql)
+**SQL used:** GROUP BY, ORDER BY · [Query file](sql/03_unique_products_per_segment.sql)
 ```sql
 SELECT
     segment,
@@ -123,7 +123,7 @@ ORDER BY product_count DESC;
 
 > Follow-up: Which segment had the most increase in unique products in 2021 vs 2020?
 
-**SQL used:** CTE, JOIN, conditional aggregation · [Query file](sql/04_segment_growth.sql)
+**SQL used:** CTE, JOIN, conditional aggregation · [Query file](sql/04_segment_with_most_product_increase.sql)
 ```sql
 -- Step 1: count unique products sold per segment in each fiscal year
 WITH segment_products AS (
@@ -165,7 +165,7 @@ ORDER BY difference DESC;
 
 > Get the products that have the highest and lowest manufacturing costs.
 
-**SQL used:** JOIN, subqueries · [Query file](sql/05_manufacturing_cost_extremes.sql)
+**SQL used:** JOIN, subqueries · [Query file](sql/05_highest_lowest_manufacturing_cost.sql)
 ```sql
 SELECT
     p.product_code,
@@ -193,7 +193,7 @@ WHERE m.manufacturing_cost IN (
 
 > Generate a report which contains the top 5 customers who received an average high pre_invoice_discount_pct for the fiscal year 2021 and in the Indian market.
 
-**SQL used:** JOIN, AVG, LIMIT · [Query file](sql/06_top5_india_discounts.sql)
+**SQL used:** JOIN, AVG, LIMIT · [Query file](sql/06_top5_india_customers_by_discount_fy21.sql)
 ```sql
 SELECT
     d.customer_code,
@@ -225,7 +225,7 @@ LIMIT 5;
 
 > Get the complete report of the Gross sales amount for the customer "Atliq Exclusive" for each month.
 
-**SQL used:** Multiple JOINs, date functions · [Query file](sql/07_monthly_gross_sales.sql)
+**SQL used:** Multiple JOINs, date functions · [Query file](sql/07_atliq_exclusive_monthly_gross_sales.sql)
 ```sql
 SELECT
     MONTHNAME(s.date) AS Month,
@@ -276,7 +276,7 @@ ORDER BY YEAR(s.date), MONTH(s.date);
 
 > In which quarter of 2020, got the maximum total_sold_quantity?
 
-**SQL used:** CTE, CASE · [Query file](sql/08_quarterly_sold_quantity.sql)
+**SQL used:** CTE, CASE · [Query file](sql/08_fy20_quarter_with_most_units_sold.sql)
 ```sql
 -- Step 1: label each sale with its fiscal quarter
 WITH sales_by_quarter AS (
@@ -317,7 +317,7 @@ ORDER BY `total_sold_quantity (Millions)` DESC;
 
 > Which channel helped to bring more gross sales in the fiscal year 2021 and the percentage of contribution?
 
-**SQL used:** CTE, SUM() OVER () · [Query file](sql/09_channel_contribution.sql)
+**SQL used:** CTE, SUM() OVER () · [Query file](sql/09_channel_share_of_gross_sales_fy21.sql)
 ```sql
 -- Step 1: gross sales of every FY2021 sale, with its channel
 WITH channel_sales AS (
@@ -356,7 +356,7 @@ ORDER BY gross_sales_mln DESC;
 
 > Get the Top 3 products in each division that have a high total_sold_quantity in the fiscal_year 2021?
 
-**SQL used:** CTEs, DENSE_RANK, PARTITION BY · [Query file](sql/10_top3_products_per_division.sql)
+**SQL used:** CTEs, DENSE_RANK, PARTITION BY · [Query file](sql/10_top3_products_per_division_fy21.sql)
 ```sql
 -- Step 1: total FY2021 quantity sold for each product
 WITH product_sales AS (
