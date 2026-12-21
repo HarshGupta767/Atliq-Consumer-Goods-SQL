@@ -3,7 +3,7 @@
 10 business requests from AtliQ Hardware's management, answered with MySQL and presented to stakeholders.
 Built for the [Codebasics Resume Project Challenge](https://codebasics.io/challenges/codebasics-resume-project-challenge/7).
 
-**Links:** [Atliq Hardware Executive Review Presentation](Atliq%20Hardware%20Executive%20Review%20Presentation.pdf) · Video: [Video Presentation](https://www.youtube.com/embed/ktWR0_e054E?si=hjYUXtjRxhS7bwmf)
+**Links:** [Atliq Hardware Executive Review Presentation](Atliq%20Hardware%20Executive%20Review%20Presentation.pdf) · Video: [Video Presentation](https://youtu.be/ktWR0_e054E)
 
 ## Key findings
 - Unique products sold grew 36.33% (245 in FY20 to 334 in FY21)
